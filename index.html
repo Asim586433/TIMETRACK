@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>TimeTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0e14;--surface:#151821;--s2:#1c2030;--s3:#252a3a;--s4:#2f3548;
+  --accent:#f59e0b;--accent-h:#d97706;--accent-s:rgba(245,158,11,.12);
+  --ok:#22c55e;--ok-s:rgba(34,197,94,.12);
+  --err:#ef4444;--err-s:rgba(239,68,68,.12);
+  --info:#3b82f6;--info-s:rgba(59,130,246,.12);
+  --txt:#e8eaed;--txt2:#9ca3af;--txt3:#6b7280;
+  --bdr:#2a2f42;--bdr2:#353b52;
+  --r:12px;--rsm:8px;--rlg:16px;
+  --sh:0 4px 24px rgba(0,0,0,.35);--shl:0 12px 48px rgba(0,0,0,.5);
+  --fd:'Bebas Neue',sans-serif;--fb:'DM Sans',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--fb);background:var(--bg);color:var(--txt);line-height:1.5;-webkit-font-smoothing:antialiased}
+#app{height:100%;overflow-y:auto;overflow-x:hidden}
+#app::-webkit-scrollbar{width:6px}
+#app::-webkit-scrollbar-track{background:transparent}
+#app::-webkit-scrollbar-thumb{background:var(--s4);border-radius:3px}
+input,select,textarea,button{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:var(--accent);text-decoration:none}
+
+.login-wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(ellipse at 25% 15%,rgba(245,158,11,.06) 0%,transparent 50%),
+  radial-gradient(ellipse at 75% 85%,rgba(59,130,246,.04) 0%,transparent 50%),var(--bg)}
+.login-card{width:100%;max-width:380px;text-align:center}
+.login-logo{font-family:var(--fd);font-size:3.2rem;letter-spacing:.12em;color:var(--accent);margin-bottom:6px}
+.login-sub{font-size:.85rem;color:var(--txt3);margin-bottom:40px;text-transform:uppercase;letter-spacing:.2em}
+.pin-display{display:flex;gap:14px;justify-content:center;margin-bottom:36px}
+.pin-dot{width:48px;height:56px;background:var(--s2);border:2px solid var(--bdr);border-radius:var(--rsm);
+  display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:1.6rem;font-weight:600;
+  transition:all .15s ease;color:var(--accent)}
+.pin-dot.filled{border-color:var(--accent);background:var(--accent-s)}
+.pin-dot.error{border-color:var(--err);background:var(--err-s);animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:300px;margin:0 auto 20px}
+.pin-btn{height:64px;border-radius:var(--r);background:var(--s2);border:1px solid var(--bdr);
+  font-family:var(--fm);font-size:1.5rem;font-weight:600;color:var(--txt);
+  transition:all .12s ease;user-select:none;-webkit-tap-highlight-color:transparent}
+.pin-btn:hover{background:var(--s3);border-color:var(--bdr2)}
+.pin-btn:active{transform:scale(.95);background:var(--s4)}
+.pin-btn.accent{background:var(--accent);color:#000;border-color:var(--accent)}
+.pin-btn.accent:hover{background:var(--accent-h)}
+.pin-btn.danger{color:var(--err)}
+.pin-login-error{color:var(--err);font-size:.85rem;min-height:24px;margin-top:8px}
+
+.top-bar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--bdr);padding:0 20px;display:flex;align-items:center;height:56px;gap:12px}
+.top-bar .brand{font-family:var(--fd);font-size:1.4rem;letter-spacing:.1em;color:var(--accent);margin-right:auto;white-space:nowrap}
+.top-bar .user-badge{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--txt2);white-space:nowrap}
+.top-bar .user-badge .role-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.role-dot.worker{background:var(--ok)}.role-dot.admin{background:var(--accent)}
+.btn-logout{padding:6px 14px;border-radius:var(--rsm);background:var(--s2);border:1px solid var(--bdr);font-size:.8rem;color:var(--txt2);transition:all .15s}
+.btn-logout:hover{border-color:var(--err);color:var(--err)}
+
+.nav-tabs{display:flex;gap:4px;padding:8px 20px;background:var(--surface);border-bottom:1px solid var(--bdr);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{padding:8px 18px;border-radius:var(--rsm);font-size:.82rem;font-weight:600;color:var(--txt3);
+  white-space:nowrap;transition:all .15s;text-transform:uppercase;letter-spacing:.06em}
+.nav-tab:hover{color:var(--txt2);background:var(--s2)}
+.nav-tab.active{color:var(--accent);background:var(--accent-s)}
+
+.content{padding:24px 20px 80px;max-width:1200px;margin:0 auto}
+
+.timer-bar{position:sticky;top:0;z-index:60;background:linear-gradient(135deg,#1a2a1a,#152015);
+  border-bottom:2px solid var(--ok);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.timer-bar .pulse{width:10px;height:10px;border-radius:50%;background:var(--ok);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.timer-bar .timer-info{flex:1;min-width:0}
+.timer-bar .timer-task{font-size:.82rem;color:var(--ok);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer-bar .timer-proj{font-size:.72rem;color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer-bar .timer-time{font-family:var(--fm);font-size:1.6rem;font-weight:700;color:var(--ok);letter-spacing:.04em}
+.timer-bar .timer-stop{padding:10px 24px;border-radius:var(--rsm);background:var(--err);color:#fff;font-weight:700;font-size:.85rem;transition:all .15s}
+.timer-bar .timer-stop:hover{background:#dc2626}
+
+.panel{background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.panel-title{font-family:var(--fd);font-size:1.3rem;letter-spacing:.08em;color:var(--txt);margin-bottom:14px;text-transform:uppercase}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);padding:18px;text-align:center}
+.stat-card .stat-val{font-family:var(--fm);font-size:1.8rem;font-weight:700;color:var(--accent);line-height:1.2}
+.stat-card .stat-label{font-size:.75rem;color:var(--txt3);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.stat-card.ok .stat-val{color:var(--ok)}.stat-card.info .stat-val{color:var(--info)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:var(--rsm);font-weight:600;font-size:.88rem;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#000}.btn-primary:hover{background:var(--accent-h)}
+.btn-ok{background:var(--ok);color:#000}.btn-ok:hover{background:#16a34a}
+.btn-danger{background:var(--err-s);color:var(--err);border:1px solid rgba(239,68,68,.25)}.btn-danger:hover{background:var(--err);color:#fff}
+.btn-ghost{background:var(--s2);color:var(--txt2);border:1px solid var(--bdr)}.btn-ghost:hover{border-color:var(--bdr2);color:var(--txt)}
+.btn-lg{padding:14px 32px;font-size:1rem;border-radius:var(--r)}
+.btn-sm{padding:6px 14px;font-size:.78rem}
+.btn-block{width:100%}
+.btn-icon{width:36px;height:36px;padding:0;border-radius:var(--rsm);display:inline-flex;align-items:center;justify-content:center;background:var(--s2);border:1px solid var(--bdr);color:var(--txt2);transition:all .15s;font-size:.9rem}
+.btn-icon:hover{border-color:var(--bdr2);color:var(--txt)}
+.btn-start{padding:18px 40px;font-size:1.1rem;border-radius:var(--r);background:var(--ok);color:#000;font-weight:700;letter-spacing:.04em;transition:all .2s;box-shadow:0 0 30px rgba(34,197,94,.2)}
+.btn-start:hover{background:#16a34a;transform:translateY(-2px);box-shadow:0 4px 40px rgba(34,197,94,.3)}
+
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:.8rem;font-weight:600;color:var(--txt2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.form-input{width:100%;padding:10px 14px;background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rsm);color:var(--txt);font-size:.92rem;transition:border-color .15s}
+.form-input:focus{outline:none;border-color:var(--accent)}
+.form-input::placeholder{color:var(--txt3)}
+textarea.form-input{resize:vertical;min-height:80px;font-family:var(--fb)}
+select.form-input{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.form-check{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.88rem;color:var(--txt2)}
+.form-check input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{text-align:left;padding:10px 14px;font-size:.72rem;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--bdr);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.02)}
+.td-mono{font-family:var(--fm);font-size:.82rem}
+.td-actions{display:flex;gap:6px;white-space:nowrap}
+
+.list-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:8px;cursor:pointer;transition:all .15s}
+.list-item:hover{border-color:var(--bdr2);background:var(--s2)}
+.list-item .li-icon{width:44px;height:44px;border-radius:var(--rsm);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.list-item .li-body{flex:1;min-width:0}
+.list-item .li-title{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-item .li-sub{font-size:.78rem;color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-item .li-badge{padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;flex-shrink:0}
+.badge-active{background:var(--ok-s);color:var(--ok)}
+.badge-stopped{background:var(--s3);color:var(--txt3)}
+.badge-running{background:var(--ok-s);color:var(--ok)}
+.badge-completed{background:var(--info-s);color:var(--info)}
+.badge-worker{background:var(--ok-s);color:var(--ok)}
+.badge-admin{background:var(--accent-s);color:var(--accent)}
+
+.log-card{display:flex;gap:14px;padding:14px 16px;background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:8px;align-items:flex-start}
+.log-card .log-time-col{flex-shrink:0;text-align:right;min-width:70px}
+.log-card .log-duration{font-family:var(--fm);font-size:1.1rem;font-weight:700;color:var(--accent)}
+.log-card .log-date{font-size:.72rem;color:var(--txt3)}
+.log-card .log-body{flex:1;min-width:0}
+.log-card .log-task-name{font-weight:600;font-size:.9rem}
+.log-card .log-project-name{font-size:.78rem;color:var(--txt3)}
+.log-card .log-meta{display:flex;gap:12px;margin-top:6px;font-size:.75rem;color:var(--txt3)}
+
+.breadcrumb{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--txt3);margin-bottom:20px;flex-wrap:wrap}
+.breadcrumb a{color:var(--accent)}.breadcrumb .sep{color:var(--s4)}
+
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal-box{background:var(--surface);border:1px solid var(--bdr);border-radius:var(--rlg);width:100%;max-width:520px;max-height:85vh;overflow-y:auto;box-shadow:var(--shl);transform:translateY(20px) scale(.97);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.modal-overlay.show .modal-box{transform:translateY(0) scale(1)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--bdr)}
+.modal-header h3{font-family:var(--fd);font-size:1.2rem;letter-spacing:.08em;text-transform:uppercase}
+.modal-close{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--txt3);transition:all .15s;font-size:1.2rem}
+.modal-close:hover{color:var(--txt);background:var(--s2)}
+.modal-body{padding:22px}
+.modal-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
+.modal-photo-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--rsm);cursor:pointer;border:1px solid var(--bdr);transition:all .15s}
+.modal-photo-grid img:hover{border-color:var(--accent);transform:scale(1.03)}
+
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:12px 20px;border-radius:var(--rsm);font-size:.85rem;font-weight:500;pointer-events:all;
+  transform:translateX(120%);transition:transform .3s cubic-bezier(.22,1,.36,1);max-width:360px;box-shadow:var(--sh)}
+.toast.show{transform:translateX(0)}
+.toast-success{background:#163a24;border:1px solid rgba(34,197,94,.3);color:var(--ok)}
+.toast-error{background:#3a1616;border:1px solid rgba(239,68,68,.3);color:var(--err)}
+.toast-info{background:#16243a;border:1px solid rgba(59,130,246,.3);color:var(--info)}
+
+.photo-upload-area{border:2px dashed var(--bdr);border-radius:var(--r);padding:30px;text-align:center;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.photo-upload-area:hover{border-color:var(--accent);background:var(--accent-s)}
+.photo-upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo-upload-area .upload-icon{font-size:2rem;margin-bottom:8px;color:var(--txt3)}
+.photo-upload-area .upload-text{font-size:.85rem;color:var(--txt3)}
+.photo-preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:12px}
+.photo-preview-item{position:relative;aspect-ratio:1;border-radius:var(--rsm);overflow:hidden}
+.photo-preview-item img{width:100%;height:100%;object-fit:cover}
+.photo-preview-item .remove-photo{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  background:var(--err);color:#fff;font-size:.7rem;display:flex;align-items:center;justify-content:center;border:none}
+
+.report-bar-wrap{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.report-bar-label{min-width:100px;font-size:.82rem;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report-bar-track{flex:1;height:28px;background:var(--s2);border-radius:var(--rsm);overflow:hidden}
+.report-bar-fill{height:100%;border-radius:var(--rsm);transition:width .6s ease;display:flex;align-items:center;padding-left:10px;font-family:var(--fm);font-size:.72rem;font-weight:600;color:#000;min-width:fit-content}
+.report-bar-fill.amber{background:var(--accent)}.report-bar-fill.green{background:var(--ok)}.report-bar-fill.blue{background:var(--info)}
+.report-bar-val{font-family:var(--fm);font-size:.82rem;color:var(--txt2);min-width:60px;text-align:right}
+
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.filter-bar select,.filter-bar input{padding:8px 12px;background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rsm);color:var(--txt);font-size:.82rem}
+.filter-bar select:focus,.filter-bar input:focus{outline:none;border-color:var(--accent)}
+.filter-bar label{font-size:.82rem;color:var(--txt2)}
+
+.empty{text-align:center;padding:48px 20px;color:var(--txt3)}
+.empty .empty-icon{font-size:2.5rem;margin-bottom:12px;opacity:.5}
+.empty .empty-text{font-size:.9rem}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.anim-in{animation:fadeUp .35s ease forwards}
+.anim-d1{animation-delay:.05s;opacity:0}.anim-d2{animation-delay:.1s;opacity:0}
+.anim-d3{animation-delay:.15s;opacity:0}.anim-d4{animation-delay:.2s;opacity:0}
+
+@media(max-width:640px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .form-row{grid-template-columns:1fr}
+  .top-bar{padding:0 14px;height:50px}
+  .content{padding:16px 14px 80px}
+  .timer-bar{padding:10px 14px}
+  .timer-bar .timer-time{font-size:1.3rem}
+  .pin-dot{width:40px;height:48px;font-size:1.3rem}
+  .pin-grid{gap:8px}.pin-btn{height:56px;font-size:1.3rem}
+  .log-card{flex-direction:column;gap:8px}
+  .log-card .log-time-col{text-align:left;display:flex;gap:10px;align-items:baseline}
+  .report-bar-label{min-width:70px;font-size:.75rem}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)hideModal()"><div class="modal-box" id="modalBox"></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ============================================================
+// DATABASE (localStorage)
+// ============================================================
+const DB = {
+  _k: 'tt_',
+  get(t){try{return JSON.parse(localStorage.getItem(this._k+t))||[]}catch{return[]}},
+  set(t,d){try{localStorage.setItem(this._k+t,JSON.stringify(d))}catch(e){toast('Storage full','error')}},
+  nid(t){const d=this.get(t);return d.length?Math.max(...d.map(x=>x.id))+1:1},
+  add(t,item){const d=this.get(t);item.id=this.nid(t);item.created_at=new Date().toISOString();d.push(item);this.set(t,d);return item},
+  upd(t,id,u){const d=this.get(t);const i=d.findIndex(x=>x.id===id);if(i>-1){Object.assign(d[i],u);this.set(t,d);return d[i]}return null},
+  rm(t,id){this.set(t,this.get(t).filter(x=>x.id!==id))},
+  find(t,id){return this.get(t).find(x=>x.id===id)||null},
+  where(t,fn){return this.get(t).filter(fn)},
+  seed(){
+    if(this.get('workers').length)return;
+    const now=new Date().toISOString();
+    this.set('workers',[
+      {id:1,name:'Admin',pin:'0000',role:'admin',created_at:now},
+      {id:2,name:'Jake Morrison',pin:'1234',role:'worker',created_at:now},
+      {id:3,name:'Sarah Chen',pin:'5678',role:'worker',created_at:now},
+      {id:4,name:'Mike Torres',pin:'4321',role:'worker',created_at:now}
+    ]);
+    this.set('projects',[
+      {id:1,name:'Office Renovation',description:'Complete renovation of the downtown office space.',status:'active',created_at:now},
+      {id:2,name:'Warehouse Cleanup',description:'Deep cleaning and reorganization of the warehouse.',status:'active',created_at:now},
+      {id:3,name:'Park Maintenance',description:'Seasonal maintenance of city park facilities.',status:'completed',created_at:now}
+    ]);
+    this.set('tasks',[
+      {id:1,project_id:1,title:'Paint interior walls',instructions:'Apply two coats of eggshell finish paint.',photo_required:true,created_at:now},
+      {id:2,project_id:1,title:'Install new flooring',instructions:'Remove old carpet and install laminate.',photo_required:true,created_at:now},
+      {id:3,project_id:1,title:'Electrical inspection',instructions:'Check all outlets and wiring.',photo_required:false,created_at:now},
+      {id:4,project_id:2,title:'Sort inventory',instructions:'Sort items by category and label shelves.',photo_required:false,created_at:now},
+      {id:5,project_id:2,title:'Deep clean floors',instructions:'Mop and wax all concrete floors.',photo_required:true,created_at:now},
+      {id:6,project_id:3,title:'Trim hedges',instructions:'Trim all hedges along main pathway.',photo_required:false,created_at:now}
+    ]);
+    this.set('time_logs',[]);
+    this.set('task_photos',[]);
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+const S={user:null,view:'login',vd:{},pin:'',pinErr:false,ti:null,te:0,_pp:[]};
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function fmtD(s){if(!s||s<0)s=0;s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;return h>0?`${h}h ${String(m).padStart(2,'0')}m`:m>0?`${m}m ${String(sc).padStart(2,'0')}s`:`${sc}s`}
+function fmtDF(s){if(!s||s<0)s=0;s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`}
+function fmtD2(iso){if(!iso)return'';return new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function fmtDT(iso){if(!iso)return'';return new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+function fmtT(iso){if(!iso)return'';return new Date(iso).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}
+function wName(id){const w=DB.find('workers',id);return w?w.name:'Unknown'}
+function pName(id){const p=DB.find('projects',id);return p?p.name:'Unknown'}
+function tName(id){const t=DB.find('tasks',id);return t?t.title:'Unknown'}
+function sumD(logs){return logs.reduce((s,l)=>s+(l.duration_seconds||0),0)}
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg,type='info'){
+  const w=document.getElementById('toastWrap'),el=document.createElement('div');
+  el.className=`toast toast-${type}`;el.textContent=msg;w.appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),300)},3000);
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function showModal(title,bodyHtml,onClose){
+  const o=document.getElementById('modalOverlay'),b=document.getElementById('modalBox');
+  b.innerHTML=`<div class="modal-header"><h3>${esc(title)}</h3><button class="modal-close" onclick="hideModal()">&times;</button></div><div class="modal-body">${bodyHtml}</div>`;
+  o.classList.add('show');S._mc=onClose||null;
+}
+function showPhotoModal(photos){
+  const o=document.getElementById('modalOverlay'),b=document.getElementById('modalBox');
+  b.innerHTML=`<div class="modal-header"><h3>Photos</h3><button class="modal-close" onclick="hideModal()">&times;</button></div><div class="modal-body"><div class="modal-photo-grid">${photos.map(p=>`<img src="${p.photo_url}" alt="Photo" onclick="window.open(this.src)">`).join('')}</div></div>`;
+  o.classList.add('show');
+}
+function hideModal(){document.getElementById('modalOverlay').classList.remove('show');if(S._mc){S._mc();S._mc=null}}
+
+// ============================================================
+// TIMER
+// ============================================================
+function getRun(){if(!S.user)return null;return DB.where('time_logs',l=>l.worker_id===S.user.id&&l.status==='running')[0]||null}
+
+function startTimer(taskId,projectId){
+  if(getRun()){toast('Stop current timer first.','error');return}
+  const task=DB.find('tasks',taskId);
+  DB.add('time_logs',{worker_id:S.user.id,task_id:taskId,project_id:projectId,start_time:new Date().toISOString(),end_time:null,duration_seconds:0,status:'running'});
+  toast(`Started: ${task.title}`,'success');startTick();nav('worker-dashboard');
+}
+
+function stopTimer(){
+  const log=getRun();if(!log)return;
+  const el=Math.floor((Date.now()-new Date(log.start_time).getTime())/1000);
+  const task=DB.find('tasks',log.task_id);
+  DB.upd('time_logs',log.id,{end_time:new Date().toISOString(),duration_seconds:el,status:'stopped'});
+  stopTick();
+  if(task&&task.photo_required){showPhotoDialog(log.id)}
+  else{toast('Timer stopped. '+fmtD(el)+' logged.','success');render()}
+}
+
+function startTick(){stopTick();S.ti=setInterval(tickTimer,1000);tickTimer()}
+function stopTick(){if(S.ti){clearInterval(S.ti);S.ti=null}}
+function tickTimer(){
+  const log=getRun();if(!log){stopTick();return}
+  S.te=Math.floor((Date.now()-new Date(log.start_time).getTime())/1000);
+  const el=document.getElementById('timerDisplay');if(el)el.textContent=fmtDF(S.te);
+  const el2=document.getElementById('timerDisplaySmall');if(el2)el2.textContent=fmtDF(S.te);
+}
+
+function showPhotoDialog(logId){
+  S._pp=[];
+  const body=`
+    <p style="font-size:.88rem;color:var(--txt2);margin-bottom:16px">This task requires a photo. Upload proof of work:</p>
+    <div class="photo-upload-area" id="photoDrop"><input type="file" accept="image/*" id="photoInput" onchange="handlePhoto(event)" multiple>
+    <div class="upload-icon">📷</div><div class="upload-text">Tap to take photo or choose from gallery</div></div>
+    <div class="photo-preview-grid" id="photoGrid"></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="skipPhotos(${logId})">Skip</button>
+    <button class="btn btn-ok" onclick="savePhotos(${logId})">Save Photos</button></div>`;
+  showModal('Upload Photos',body);
+}
+
+function handlePhoto(e){
+  Array.from(e.target.files).forEach(f=>{
+    resizeImg(f).then(url=>{S._pp.push(url);renderPrev()});
+  });
+}
+
+function resizeImg(file,maxW=800){
+  return new Promise(r=>{const rd=new FileReader();rd.onload=ev=>{const img=new Image();img.onload=()=>{
+    const c=document.createElement('canvas');let w=img.width,h=img.height;
+    if(w>maxW){h=h*maxW/w;w=maxW}c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);r(c.toDataURL('image/jpeg',0.7));
+  };img.src=ev.target.result};rd.readAsDataURL(file)});
+}
+
+function renderPrev(){
+  const g=document.getElementById('photoGrid');if(!g)return;
+  g.innerHTML=S._pp.map((p,i)=>`<div class="photo-preview-item"><img src="${p}"><button class="remove-photo" onclick="rmPhoto(${i})">✕</button></div>`).join('');
+}
+function rmPhoto(i){S._pp.splice(i,1);renderPrev()}
+
+function savePhotos(logId){
+  if(!S._pp.length){toast('Add at least one photo.','error');return}
+  S._pp.forEach(url=>DB.add('task_photos',{time_log_id:logId,worker_id:S.user.id,photo_url:url,uploaded_at:new Date().toISOString()}));
+  hideModal();toast(S._pp.length+' photo(s) saved.','success');S._pp=[];render();
+}
+function skipPhotos(logId){hideModal();toast('Photos skipped.','info');render()}
+
+// ============================================================
+// AUTH
+// ============================================================
+function login(pin){
+  const w=DB.get('workers').find(x=>x.pin===pin);
+  if(!w)return false;
+  S.user=w;S.pin='';S.pinErr=false;
+  if(getRun())startTick();
+  if(w.role==='admin')nav('admin-dashboard');else nav('worker-dashboard');
+  return true;
+}
+function logout(){stopTick();S.user=null;S.view='login';S.pin='';S.pinErr=false;render()}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function nav(v,d){S.view=v;S.vd=d||{};render()}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render(){
+  const a=document.getElementById('app');
+  const views={
+    'login':renderLogin,
+    'worker-dashboard':()=>renderWShell(renderWDash()),
+    'worker-projects':()=>renderWShell(renderWProj()),
+    'worker-tasks':()=>renderWShell(renderWTask()),
+    'worker-history':()=>renderWShell(renderWHist()),
+    'admin-dashboard':()=>renderAShell(renderADash()),
+    'admin-workers':()=>renderAShell(renderAWork()),
+    'admin-projects':()=>renderAShell(renderAProj()),
+    'admin-tasks':()=>renderAShell(renderATask()),
+    'admin-logs':()=>renderAShell(renderALogs()),
+    'admin-reports':()=>renderAShell(renderARep())
+  };
+  a.innerHTML=(views[S.view]||renderLogin)();
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+function renderLogin(){
+  const dots=[0,1,2,3].map(i=>{
+    const f=i<S.pin.length,cls=S.pinErr?'pin-dot error':f?'pin-dot filled':'pin-dot';
+    return`<div class="${cls}">${f?'●':''}</div>`;
+  }).join('');
+  const nums=[1,2,3,4,5,6,7,8,9,'C',0,'←'];
+  const btns=nums.map(n=>{
+    if(n==='C')return`<button class="pin-btn danger" onclick="pinAct('clear')">C</button>`;
+    if(n==='←')return`<button class="pin-btn danger" onclick="pinAct('back')">←</button>`;
+    return`<button class="pin-btn" onclick="pinAct('${n}')">${n}</button>`;
+  }).join('');
+  return`<div class="login-wrap"><div class="login-card anim-in">
+    <div class="login-logo">TIMETRACK</div>
+    <div class="login-sub">Enter your PIN</div>
+    <div class="pin-display">${dots}</div>
+    <div class="pin-grid">${btns}</div>
+    <button class="btn btn-primary btn-block btn-lg" onclick="pinAct('submit')" ${S.pin.length<4?'disabled style="opacity:.4"':''}>Sign In</button>
+    <div class="pin-login-error">${S.pinErr?'Invalid PIN. Try again.':''}</div>
+  </div></div>`;
+}
+
+function pinAct(a){
+  if(a==='clear'){S.pin='';S.pinErr=false}
+  else if(a==='back'){S.pin=S.pin.slice(0,-1);S.pinErr=false}
+  else if(a==='submit'){if(S.pin.length===4&&!login(S.pin)){S.pinErr=true;S.pin=''}}
+  else{if(S.pin.length<4){S.pin+=a;S.pinErr=false;if(S.pin.length===4)setTimeout(()=>{if(!login(S.pin)){S.pinErr=true;S.pin='';render()}},180)}}
+  render();
+}
+
+// ============================================================
+// WORKER SHELL
+// ============================================================
+function renderWShell(content){
+  const rl=getRun();
+  let tb='';
+  if(rl){
+    const t=DB.find('tasks',rl.task_id),p=DB.find('projects',rl.project_id);
+    tb=`<div class="timer-bar"><div class="pulse"></div><div class="timer-info">
+      <div class="timer-task">${esc(t?t.title:'Unknown')}</div>
+      <div class="timer-proj">${esc(p?p.name:'')}</div></div>
+      <div class="timer-time" id="timerDisplay">${fmtDF(S.te)}</div>
+      <button class="timer-stop" onclick="stopTimer()">■ STOP</button></div>`;
+  }
+  return`${tb}<div class="top-bar"><div class="brand">TIMETRACK</div>
+    <div class="user-badge"><span class="role-dot worker"></span>${esc(S.user.name)}</div>
+    <button class="btn-logout" onclick="logout()">Logout</button></div>${content}`;
+}
+
+// ============================================================
+// WORKER: DASHBOARD
+// ============================================================
+function renderWDash(){
+  const today=new Date().toDateString();
+  const todayLogs=DB.where('time_logs',l=>l.worker_id===S.user.id&&l.status==='stopped'&&new Date(l.created_at).toDateString()===today);
+  const ws=new Date();ws.setDate(ws.getDate()-ws.getDay());ws.setHours(0,0,0,0);
+  const weekLogs=DB.where('time_logs',l=>l.worker_id===S.user.id&&l.status==='stopped'&&new Date(l.created_at)>=ws);
+  const recent=DB.where('time_logs',l=>l.worker_id===S.user.id&&l.status==='stopped').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,8);
+  const rl=getRun();
+  const recentH=recent.length?recent.map(l=>{
+    const ph=DB.where('task_photos',p=>p.time_log_id===l.id);
+    return`<div class="log-card anim-in"><div class="log-time-col"><div class="log-duration">${fmtD(l.duration_seconds)}</div><div class="log-date">${fmtD2(l.created_at)}</div></div>
+      <div class="log-body"><div class="log-task-name">${esc(tName(l.task_id))}</div><div class="log-project-name">${esc(pName(l.project_id))}</div>
+      <div class="log-meta"><span>${fmtT(l.start_time)} – ${fmtT(l.end_time)}</span>${ph.length?'<span style="color:var(--accent)">📷 Photos</span>':''}</div></div></div>`;
+  }).join(''):'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No time logs yet. Start working!</div></div>';
+
+  return`<div class="content">
+    <div class="stats-grid anim-in">
+      <div class="stat-card"><div class="stat-val">${fmtD(sumD(todayLogs))}</div><div class="stat-label">Today</div></div>
+      <div class="stat-card ok"><div class="stat-val">${fmtD(sumD(weekLogs))}</div><div class="stat-label">This Week</div></div>
+      <div class="stat-card info"><div class="stat-val">${recent.length}</div><div class="stat-label">Total Logs</div></div>
+    </div>
+    ${!rl?'<div style="text-align:center;margin-bottom:32px" class="anim-in anim-d1"><button class="btn-start" onclick="nav(\'worker-projects\')">▶ START WORKING</button></div>':''}
+    <div class="panel-title anim-in anim-d2">Recent Activity</div>${recentH}</div>`;
+}
+
+// ============================================================
+// WORKER: PROJECTS
+// ============================================================
+function renderWProj(){
+  const projects=DB.where('projects',p=>p.status==='active');
+  const items=projects.length?projects.map(p=>{
+    const tc=DB.where('tasks',t=>t.project_id===p.id).length;
+    return`<div class="list-item anim-in" onclick="nav('worker-tasks',{projectId:${p.id}})">
+      <div class="li-icon" style="background:var(--accent-s);color:var(--accent)">📁</div>
+      <div class="li-body"><div class="li-title">${esc(p.name)}</div><div class="li-sub">${esc(p.description)}</div></div>
+      <span class="li-badge badge-active">${tc} tasks</span></div>`;
+  }).join(''):'<div class="empty"><div class="empty-icon">📂</div><div class="empty-text">No active projects.</div></div>';
+  return`<div class="content"><div class="breadcrumb"><a href="#" onclick="nav('worker-dashboard');return false">Dashboard</a><span class="sep">›</span><span>Select Project</span></div>
+    <div class="panel-title anim-in">Select a Project</div>${items}</div>`;
+}
+
+// ============================================================
+// WORKER: TASKS
+// ============================================================
+function renderWTask(){
+  const pid=S.vd.projectId,proj=DB.find('projects',pid),tasks=DB.where('tasks',t=>t.project_id===pid),rl=getRun();
+  const items=tasks.length?tasks.map(t=>{
+    const ir=rl&&rl.task_id===t.id;
+    return`<div class="list-item anim-in" onclick="wStartTask(${t.id},${pid})" ${ir?'style="border-color:var(--ok)"':''}>
+      <div class="li-icon" style="background:${t.photo_required?'var(--accent-s)':'var(--s3)'};color:${t.photo_required?'var(--accent)':'var(--txt3)'}">${t.photo_required?'📷':'📝'}</div>
+      <div class="li-body"><div class="li-title">${esc(t.title)}</div><div class="li-sub">${esc(t.instructions||'')}</div></div>
+      ${ir?'<span class="li-badge badge-running">● Running</span>':t.photo_required?'<span class="li-badge" style="background:var(--accent-s);color:var(--accent)">Photo Req.</span>':''}</div>`;
+  }).join(''):'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No tasks in this project.</div></div>';
+  return`<div class="content"><div class="breadcrumb"><a href="#" onclick="nav('worker-dashboard');return false">Dashboard</a><span class="sep">›</span>
+    <a href="#" onclick="nav('worker-projects');return false">Projects</a><span class="sep">›</span><span>${esc(proj?proj.name:'')}</span></div>
+    <div class="panel-title anim-in">Select a Task</div>${items}</div>`;
+}
+
+function wStartTask(tid,pid){
+  const rl=getRun();
+  if(rl){toast(rl.task_id===tid?'Already running.':'Stop current timer first.','error');return}
+  startTimer(tid,pid);
+}
+
+// ============================================================
+// WORKER: HISTORY
+// ============================================================
+function renderWHist(){
+  const logs=DB.where('time_logs',l=>l.worker_id===S.user.id&&l.status==='stopped').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const html=logs.length?logs.map(l=>{
+    const ph=DB.where('task_photos',p=>p.time_log_id===l.id);
+    return`<div class="log-card anim-in"><div class="log-time-col"><div class="log-duration">${fmtD(l.duration_seconds)}</div><div class="log-date">${fmtD2(l.created_at)}</div></div>
+      <div class="log-body"><div class="log-task-name">${esc(tName(l.task_id))}</div><div class="log-project-name">${esc(pName(l.project_id))}</div>
+      <div class="log-meta"><span>${fmtT(l.start_time)} – ${fmtT(l.end_time)}</span></div>
+      ${ph.length?`<button class="btn btn-sm btn-ghost" style="margin-top:8px" onclick='showPhotoModal(${JSON.stringify(ph)})'>📷 View ${ph.length} Photo${ph.length>1?'s':''}</button>`:''}</div></div>`;
+  }).join(''):'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No history yet.</div></div>';
+  return`<div class="content"><div class="breadcrumb"><a href="#" onclick="nav('worker-dashboard');return false">Dashboard</a><span class="sep">›</span><span>History</span></div>
+    <div class="stats-grid anim-in"><div class="stat-card"><div class="stat-val">${logs.length}</div><div class="stat-label">Total Entries</div></div>
+    <div class="stat-card ok"><div class="stat-val">${fmtD(sumD(logs))}</div><div class="stat-label">Total Hours</div></div></div>${html}</div>`;
+}
+
+// ============================================================
+// ADMIN SHELL
+// ============================================================
+function renderAShell(content){
+  const tabs=[{k:'admin-dashboard',l:'Dashboard'},{k:'admin-workers',l:'Workers'},{k:'admin-projects',l:'Projects'},{k:'admin-tasks',l:'Tasks'},{k:'admin-logs',l:'Time Logs'},{k:'admin-reports',l:'Reports'}];
+  return`<div class="top-bar"><div class="brand">TIMETRACK</div>
+    <div class="user-badge"><span class="role-dot admin"></span>${esc(S.user.name)}</div>
+    <button class="btn-logout" onclick="logout()">Logout</button></div>
+    <div class="nav-tabs">${tabs.map(t=>`<button class="nav-tab ${S.view===t.k?'active':''}" onclick="nav('${t.k}')">${t.l}</button>`).join('')}</div>${content}`;
+}
+
+// ============================================================
+// ADMIN: DASHBOARD
+// ============================================================
+function renderADash(){
+  const workers=DB.where('workers',w=>w.role==='worker');
+  const activeProj=DB.where('projects',p=>p.status==='active');
+  const allLogs=DB.get('time_logs');
+  const running=DB.where('time_logs',l=>l.status==='running');
+  const stopped=allLogs.filter(l=>l.status==='stopped');
+  const today=new Date().toDateString();
+  const todayLogs=stopped.filter(l=>new Date(l.created_at).toDateString()===today);
+  const ws=new Date();ws.setDate(ws.getDate()-ws.getDay());ws.setHours(0,0,0,0);
+  const weekLogs=stopped.filter(l=>new Date(l.created_at)>=ws);
+  const runH=running.length?running.map(l=>{
+    const el=Math.floor((Date.now()-new Date(l.start_time).getTime())/1000);
+    return`<div class="list-item anim-in" style="border-color:var(--ok)">
+      <div class="li-icon" style="background:var(--ok-s)"><span class="pulse" style="display:inline-block"></span></div>
+      <div class="li-body"><div class="li-title">${esc(wName(l.worker_id))}</div><div class="li-sub">${esc(tName(l.task_id))} · ${esc(pName(l.project_id))}</div></div>
+      <span style="font-family:var(--fm);color:var(--ok);font-weight:600">${fmtDF(el)}</span></div>`;
+  }).join(''):'<div class="empty" style="padding:20px"><div class="empty-text">No one is currently on the clock.</div></div>';
+
+  return`<div class="content">
+    <div class="stats-grid anim-in">
+      <div class="stat-card"><div class="stat-val">${workers.length}</div><div class="stat-label">Workers</div></div>
+      <div class="stat-card"><div class="stat-val">${activeProj.length}</div><div class="stat-label">Active Projects</div></div>
+      <div class="stat-card ok"><div class="stat-val">${fmtD(sumD(todayLogs))}</div><div class="stat-label">Hours Today</div></div>
+      <div class="stat-card info"><div class="stat-val">${fmtD(sumD(weekLogs))}</div><div class="stat-label">Hours This Week</div></div>
+    </div>
+    <div class="panel anim-in anim-d1"><div class="panel-title" style="display:flex;align-items:center;gap:10px"><span class="pulse" style="display:inline-block"></span>Currently On The Clock</div>${runH}</div>
+    <div class="panel anim-in anim-d2"><div class="panel-title">Quick Stats</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:.88rem">
+        <div><span style="color:var(--txt3)">Total Logs:</span><span style="font-family:var(--fm);font-weight:600;margin-left:8px">${stopped.length}</span></div>
+        <div><span style="color:var(--txt3)">Total Tasks:</span><span style="font-family:var(--fm);font-weight:600;margin-left:8px">${DB.get('tasks').length}</span></div>
+        <div><span style="color:var(--txt3)">All-Time Hours:</span><span style="font-family:var(--fm);font-weight:600;margin-left:8px">${fmtD(sumD(stopped))}</span></div>
+        <div><span style="color:var(--txt3)">Photos:</span><span style="font-family:var(--fm);font-weight:600;margin-left:8px">${DB.get('task_photos').length}</span></div>
+      </div>
+    </div></div>`;
+}
+
+// ============================================================
+// ADMIN: WORKERS
+// ============================================================
+function renderAWork(){
+  const workers=DB.get('workers');
+  const rows=workers.map(w=>{
+    const lc=DB.where('time_logs',l=>l.worker_id===w.id&&l.status==='stopped').length;
+    return`<tr><td><strong>${esc(w.name)}</strong></td><td class="td-mono">${w.pin}</td>
+      <td><span class="li-badge badge-${w.role}">${w.role}</span></td><td class="td-mono">${lc}</td>
+      <td class="td-actions"><button class="btn-icon" onclick="editW(${w.id})">✎</button>
+      ${w.id!==S.user.id?`<button class="btn-icon" onclick="delW(${w.id})" style="color:var(--err)">✕</button>`:''}</td></tr>`;
+  }).join('');
+  return`<div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px" class="anim-in">
+      <div class="panel-title" style="margin-bottom:0">Workers</div>
+      <button class="btn btn-primary" onclick="addW()">+ Add Worker</button></div>
+    <div class="panel anim-in anim-d1"><div class="table-wrap"><table><thead><tr><th>Name</th><th>PIN</th><th>Role</th><th>Logs</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+
+function addW(){
+  showModal('Add Worker',`<div class="form-group"><label class="form-label">Name</label><input class="form-input" id="fN" placeholder="Full name"></div>
+    <div class="form-row"><div class="form-group"><label class="form-label">PIN (4 digits)</label><input class="form-input" id="fP" maxlength="4" placeholder="0000" inputmode="numeric"></div>
+    <div class="form-group"><label class="form-label">Role</label><select class="form-input" id="fR"><option value="worker">Worker</option><option value="admin">Admin</option></select></div></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="saveW()">Save</button></div>`);
+}
+
+function editW(id){
+  const w=DB.find('workers',id);if(!w)return;
+  showModal('Edit Worker',`<div class="form-group"><label class="form-label">Name</label><input class="form-input" id="fN" value="${esc(w.name)}"></div>
+    <div class="form-row"><div class="form-group"><label class="form-label">PIN (4 digits)</label><input class="form-input" id="fP" maxlength="4" value="${w.pin}" inputmode="numeric"></div>
+    <div class="form-group"><label class="form-label">Role</label><select class="form-input" id="fR"><option value="worker" ${w.role==='worker'?'selected':''}>Worker</option><option value="admin" ${w.role==='admin'?'selected':''}>Admin</option></select></div></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="saveW(${id})">Save</button></div>`);
+}
+
+function saveW(eid){
+  const name=document.getElementById('fN').value.trim(),pin=document.getElementById('fP').value.trim(),role=document.getElementById('fR').value;
+  if(!name){toast('Name required.','error');return}
+  if(!/^\d{4}$/.test(pin)){toast('PIN must be 4 digits.','error');return}
+  if(DB.where('workers',w=>w.pin===pin&&w.id!==eid).length){toast('PIN already in use.','error');return}
+  if(eid){DB.upd('workers',eid,{name,pin,role});if(S.user.id===eid)S.user=DB.find('workers',eid);toast('Worker updated.','success')}
+  else{DB.add('workers',{name,pin,role});toast('Worker added.','success')}
+  hideModal();render();
+}
+
+function delW(id){
+  const w=DB.find('workers',id);if(!w)return;
+  showModal('Confirm Delete',`<p style="margin-bottom:20px">Delete <strong>${esc(w.name)}</strong>? Time logs will remain.</p>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-danger" onclick="DB.rm('workers',${id});hideModal();toast('Deleted.','success');render()">Delete</button></div>`);
+}
+
+// ============================================================
+// ADMIN: PROJECTS
+// ============================================================
+function renderAProj(){
+  const projects=DB.get('projects').sort((a,b)=>a.status===b.status?0:a.status==='active'?-1:1);
+  const rows=projects.map(p=>{
+    const tc=DB.where('tasks',t=>t.project_id===p.id).length;
+    const lc=DB.where('time_logs',l=>l.project_id===p.id&&l.status==='stopped').length;
+    return`<tr><td><strong>${esc(p.name)}</strong></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt3)">${esc(p.description||'')}</td>
+      <td><span class="li-badge badge-${p.status}">${p.status}</span></td><td class="td-mono">${tc}</td><td class="td-mono">${lc}</td>
+      <td class="td-actions"><button class="btn-icon" onclick="editP(${p.id})">✎</button><button class="btn-icon" onclick="delP(${p.id})" style="color:var(--err)">✕</button></td></tr>`;
+  }).join('');
+  return`<div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px" class="anim-in">
+      <div class="panel-title" style="margin-bottom:0">Projects</div>
+      <button class="btn btn-primary" onclick="addP()">+ Add Project</button></div>
+    <div class="panel anim-in anim-d1"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Description</th><th>Status</th><th>Tasks</th><th>Logs</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+
+function addP(){
+  showModal('Add Project',`<div class="form-group"><label class="form-label">Name</label><input class="form-input" id="fN" placeholder="Project name"></div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="fD" placeholder="Brief description"></textarea></div>
+    <div class="form-group"><label class="form-label">Status</label><select class="form-input" id="fS"><option value="active">Active</option><option value="completed">Completed</option></select></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="saveP()">Save</button></div>`);
+}
+
+function editP(id){
+  const p=DB.find('projects',id);if(!p)return;
+  showModal('Edit Project',`<div class="form-group"><label class="form-label">Name</label><input class="form-input" id="fN" value="${esc(p.name)}"></div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="fD">${esc(p.description||'')}</textarea></div>
+    <div class="form-group"><label class="form-label">Status</label><select class="form-input" id="fS"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="completed" ${p.status==='completed'?'selected':''}>Completed</option></select></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="saveP(${id})">Save</button></div>`);
+}
+
+function saveP(eid){
+  const name=document.getElementById('fN').value.trim(),description=document.getElementById('fD').value.trim(),status=document.getElementById('fS').value;
+  if(!name){toast('Name required.','error');return}
+  if(eid){DB.upd('projects',eid,{name,description,status});toast('Project updated.','success')}
+  else{DB.add('projects',{name,description,status});toast('Project added.','success')}
+  hideModal();render();
+}
+
+function delP(id){
+  const p=DB.find('projects',id);if(!p)return;
+  const tc=DB.where('tasks',t=>t.project_id===id).length;
+  showModal('Confirm Delete',`<p style="margin-bottom:12px">Delete <strong>${esc(p.name)}</strong>?</p>
+    <p style="margin-bottom:20px;font-size:.85rem;color:var(--txt3)">This removes ${tc} task(s). Time logs remain.</p>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button>
+    <button class="btn btn-danger" onclick="DB.where('tasks',t=>t.project_id===id).forEach(t=>DB.rm('tasks',t.id));DB.rm('projects',id);hideModal();toast('Deleted.','success');render()">Delete</button></div>`);
+}
+
+// ============================================================
+// ADMIN: TASKS
+// ============================================================
+function renderATask(){
+  const projects=DB.get('projects');
+  const spid=S.vd.projectId||(projects[0]?projects[0].id:null);
+  const opts=projects.map(p=>`<option value="${p.id}" ${p.id===spid?'selected':''}>${esc(p.name)} (${p.status})</option>`).join('');
+  const tasks=spid?DB.where('tasks',t=>t.project_id===spid):[];
+  const rows=tasks.map(t=>{
+    const lc=DB.where('time_logs',l=>l.task_id===t.id&&l.status==='stopped').length;
+    return`<tr><td><strong>${esc(t.title)}</strong></td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt3)">${esc(t.instructions||'')}</td>
+      <td>${t.photo_required?'<span style="color:var(--accent)">📷 Yes</span>':'<span style="color:var(--txt3)">No</span>'}</td><td class="td-mono">${lc}</td>
+      <td class="td-actions"><button class="btn-icon" onclick="editT(${t.id})">✎</button><button class="btn-icon" onclick="delT(${t.id})" style="color:var(--err)">✕</button></td></tr>`;
+  }).join('');
+  return`<div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px" class="anim-in">
+      <div class="panel-title" style="margin-bottom:0">Tasks</div>
+      <button class="btn btn-primary" onclick="addT()">+ Add Task</button></div>
+    <div class="filter-bar anim-in"><label>Project:</label><select onchange="nav('admin-tasks',{projectId:parseInt(this.value)})">${opts}</select></div>
+    <div class="panel anim-in anim-d1">${tasks.length?`<div class="table-wrap"><table><thead><tr><th>Title</th><th>Instructions</th><th>Photo Req.</th><th>Logs</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No tasks in this project.</div></div>'}</div></div>`;
+}
+
+function addT(){
+  const projects=DB.where('projects',p=>p.status==='active');
+  const opts=projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  showModal('Add Task',`<div class="form-group"><label class="form-label">Project</label><select class="form-input" id="fPr">${opts}</select></div>
+    <div class="form-group"><label class="form-label">Title</label><input class="form-input" id="fTi" placeholder="Task title"></div>
+    <div class="form-group"><label class="form-label">Instructions</label><textarea class="form-input" id="fIn" placeholder="Detailed instructions"></textarea></div>
+    <div class="form-group"><label class="form-check"><input type="checkbox" id="fPh"> Photo required for this task</label></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="saveT()">Save</button></div>`);
+  if(S.vd.projectId)setTimeout(()=>{const s=document.getElementById('fPr');if(s)s.value=S.vd.projectId},10);
+}
+
+function editT(id){
+  const t=DB.find('tasks',id);if(!t)return;
+  const projects=DB.get('projects');
+  const opts=projects.map(p=>`<option value="${p.id}" ${p.id===t.project_id?'selected':''}>${esc(p.name)}</option>`).join('');
+  showModal('Edit Task',`<div class="form-group"><label class="form-label">Project</label><select class="form-input" id="fPr">${opts}</select></div>
+    <div class="form-group"><label class="form-label">Title</label><input class="form-input" id="fTi" value="${esc(t.title)}"></div>
+    <div class="form-group"><label class="form-label">Instructions</label><textarea class="form-input" id="fIn">${esc(t.instructions||'')}</textarea></div>
+    <div class="form-group"><label class="form-check"><input type="checkbox" id="fPh" ${t.photo_required?'checked':''}> Photo required for this task</label></div>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button><button class="btn btn-primary" onclick="saveT(${id})">Save</button></div>`);
+}
+
+function saveT(eid){
+  const project_id=parseInt(document.getElementById('fPr').value),title=document.getElementById('fTi').value.trim(),
+    instructions=document.getElementById('fIn').value.trim(),photo_required=document.getElementById('fPh').checked;
+  if(!title){toast('Title required.','error');return}
+  if(eid){DB.upd('tasks',eid,{project_id,title,instructions,photo_required});toast('Task updated.','success')}
+  else{DB.add('tasks',{project_id,title,instructions,photo_required});toast('Task added.','success')}
+  hideModal();render();
+}
+
+function delT(id){
+  const t=DB.find('tasks',id);if(!t)return;
+  showModal('Confirm Delete',`<p style="margin-bottom:20px">Delete task <strong>${esc(t.title)}</strong>?</p>
+    <div class="form-actions"><button class="btn btn-ghost" onclick="hideModal()">Cancel</button>
+    <button class="btn btn-danger" onclick="DB.rm('tasks',${id});hideModal();toast('Deleted.','success');render()">Delete</button></div>`);
+}
+
+// ============================================================
+// ADMIN: TIME LOGS
+// ============================================================
+function renderALogs(){
+  const workers=DB.get('workers'),projects=DB.get('projects');
+  let logs=DB.get('time_logs').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const fw=S.vd.fw||'',fp=S.vd.fp||'',fs=S.vd.fs||'';
+  if(fw)logs=logs.filter(l=>l.worker_id==fw);
+  if(fp)logs=logs.filter(l=>l.project_id==fp);
+  if(fs)logs=logs.filter(l=>l.status===fs);
+  const rows=logs.slice(0,100).map(l=>{
+    const ph=DB.where('task_photos',p=>p.time_log_id===l.id);
+    return`<tr><td><strong>${esc(wName(l.worker_id))}</strong></td><td>${esc(pName(l.project_id))}</td><td>${esc(tName(l.task_id))}</td>
+      <td class="td-mono">${fmtDT(l.start_time)}</td><td class="td-mono">${l.end_time?fmtT(l.end_time):'—'}</td>
+      <td class="td-mono" style="color:var(--accent)">${l.status==='running'?'Running':fmtD(l.duration_seconds)}</td>
+      <td><span class="li-badge badge-${l.status}">${l.status}</span></td>
+      <td>${ph.length?`<button class="btn btn-sm btn-ghost" onclick='showPhotoModal(${JSON.stringify(ph)})'>📷 ${ph.length}</button>`:'—'}</td></tr>`;
+  }).join('');
+  return`<div class="content"><div class="panel-title anim-in">Time Logs</div>
+    <div class="filter-bar anim-in">
+      <label>Worker:</label><select id="lfW" onchange="S.vd.fw=this.value;render()"><option value="">All</option>${workers.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select>
+      <label>Project:</label><select id="lfP" onchange="S.vd.fp=this.value;render()"><option value="">All</option>${projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+      <label>Status:</label><select id="lfS" onchange="S.vd.fs=this.value;render()"><option value="">All</option><option value="running">Running</option><option value="stopped">Stopped</option></select>
+    </div>
+    <div class="panel anim-in anim-d1">${logs.length?`<div style="font-size:.82rem;color:var(--txt3);margin-bottom:12px">Showing ${Math.min(logs.length,100)} of ${logs.length} logs</div>
+      <div class="table-wrap"><table><thead><tr><th>Worker</th><th>Project</th><th>Task</th><th>Start</th><th>End</th><th>Duration</th><th>Status</th><th>Photos</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      :'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No logs match filters.</div></div>'}</div></div>`;
+}
+
+// Restore filter values after render
+const _origRender = render;
+render = function(){
+  const prevFw=S.vd.fw,prevFp=S.vd.fp,prevFs=S.vd.fs;
+  _origRender();
+  if(S.view==='admin-logs'){
+    setTimeout(()=>{
+      const a=document.getElementById('lfW'),b=document.getElementById('lfP'),c=document.getElementById('lfS');
+      if(a&&prevFw)a.value=prevFw;if(b&&prevFp)b.value=prevFp;if(c&&prevFs)c.value=prevFs;
+    },10);
+  }
+};
+
+// ============================================================
+// ADMIN: REPORTS
+// ============================================================
+function renderARep(){
+  const workers=DB.where('workers',w=>w.role==='worker');
+  const projects=DB.get('projects');
+  const allLogs=DB.where('time_logs',l=>l.status==='stopped');
+  const wData=workers.map(w=>{const ls=allLogs.filter(l=>l.worker_id===w.id);return{name:w.name,hrs:sumD(ls)/3600,cnt:ls.length}}).sort((a,b)=>b.hrs-a.hrs);
+  const maxW=Math.max(...wData.map(d=>d.hrs),1);
+  const pData=projects.map(p=>{const ls=allLogs.filter(l=>l.project_id===p.id);return{name:p.name,hrs:sumD(ls)/3600,cnt:ls.length}}).sort((a,b)=>b.hrs-a.hrs);
+  const maxP=Math.max(...pData.map(d=>d.hrs),1);
+  const dData=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=d.toDateString();
+    dData.push({label:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),hrs:sumD(allLogs.filter(l=>new Date(l.created_at).toDateString()===ds))/3600})}
+  const maxD=Math.max(...dData.map(d=>d.hrs),1);
+  const colors=['amber','green','blue'];
+  const wBars=wData.map((d,i)=>`<div class="report-bar-wrap"><div class="report-bar-label">${esc(d.name)}</div><div class="report-bar-track"><div class="report-bar-fill ${colors[i%3]}" style="width:${Math.max((d.hrs/maxW)*100,2)}%">${d.hrs.toFixed(1)}h</div></div><div class="report-bar-val">${d.cnt} logs</div></div>`).join('');
+  const pBars=pData.map((d,i)=>`<div class="report-bar-wrap"><div class="report-bar-label">${esc(d.name)}</div><div class="report-bar-track"><div class="report-bar-fill ${colors[i%3]}" style="width:${Math.max((d.hrs/maxP)*100,2)}%">${d.hrs.toFixed(1)}h</div></div><div class="report-bar-val">${d.cnt} logs</div></div>`).join('');
+  const dBars=dData.map(d=>`<div class="report-bar-wrap"><div class="report-bar-label">${esc(d.label)}</div><div class="report-bar-track"><div class="report-bar-fill amber" style="width:${maxD>0?Math.max((d.hrs/maxD)*100,2):2}%">${d.hrs.toFixed(1)}h</div></div><div class="report-bar-val">${d.hrs.toFixed(1)}h</div></div>`).join('');
+
+  return`<div class="content"><div class="panel-title anim-in">Reports</div>
+    <div class="panel anim-in anim-d1"><div class="panel-title">Hours by Worker</div>${wBars||'<div class="empty" style="padding:12px"><div class="empty-text">No data.</div></div>'}</div>
+    <div class="panel anim-in anim-d2"><div class="panel-title">Hours by Project</div>${pBars||'<div class="empty" style="padding:12px"><div class="empty-text">No data.</div></div>'}</div>
+    <div class="panel anim-in anim-d3"><div class="panel-title">Daily Hours (Last 7 Days)</div>${dBars}</div></div>`;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  DB.seed();render();
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&S.user&&S.user.role==='worker'&&getRun()&&!S.ti)startTick();
+  });
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
